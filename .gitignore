@@ -1,0 +1,12 @@
+## Build / IDE
+bin/
+obj/
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+## Kết quả publish
+publish/
+*.log
