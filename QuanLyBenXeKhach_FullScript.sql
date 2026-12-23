@@ -55,6 +55,17 @@ CREATE TABLE NHANVIEN (
     NgayHetHanBang DATE NULL
 );
 GO
+-- Bảng tài khoản đăng nhập: mật khẩu chỉ lưu dạng băm SHA-256 (không lưu mật khẩu gốc).
+CREATE TABLE TAIKHOAN (
+    TenDangNhap VARCHAR(50) PRIMARY KEY,
+    MatKhauHash CHAR(64) NOT NULL,
+    MaNV VARCHAR(10) NULL FOREIGN KEY REFERENCES NHANVIEN(MaNV),
+    VaiTro NVARCHAR(30) NOT NULL
+        CONSTRAINT CK_TaiKhoan_VaiTro CHECK (VaiTro IN (N'Quản trị', N'Bán vé', N'Điều độ')),
+    TrangThai NVARCHAR(20) CONSTRAINT DF_TaiKhoan_TrangThai DEFAULT N'Hoạt động'
+        CONSTRAINT CK_TaiKhoan_TrangThai CHECK (TrangThai IN (N'Hoạt động', N'Bị khóa'))
+);
+GO
 CREATE TABLE HANHKHACH (
     MaHK VARCHAR(10) PRIMARY KEY,
     HoTen NVARCHAR(100) NOT NULL,
@@ -182,6 +193,14 @@ INSERT INTO NHANVIEN (MaNV, HoTen, SoDienThoai, CCCD, VaiTro, HangBangLai, NgayH
 ('NV00010', N'Trần Hoàng An',       '0901000010', NULL, N'Phụ xe',  NULL, NULL);
 GO
 
+-- 3.3b. TAIKHOAN (3 dòng) - mật khẩu demo là "123456" cho cả 3 tài khoản.
+-- Lưu ý: HASHBYTES('SHA2_256', N'...') băm theo UTF-16LE, khớp với Encoding.Unicode trong C#.
+INSERT INTO TAIKHOAN (TenDangNhap, MatKhauHash, MaNV, VaiTro, TrangThai) VALUES
+('admin', CONVERT(CHAR(64), HASHBYTES('SHA2_256', N'123456'), 2), NULL,      N'Quản trị', N'Hoạt động'),
+('banve', CONVERT(CHAR(64), HASHBYTES('SHA2_256', N'123456'), 2), 'NV00006', N'Bán vé',   N'Hoạt động'),
+('dieudo', CONVERT(CHAR(64), HASHBYTES('SHA2_256', N'123456'), 2), 'NV00008', N'Điều độ', N'Hoạt động');
+GO
+
 -- 3.4. HANHKHACH (10 dòng)
 INSERT INTO HANHKHACH (MaHK, HoTen, SoDienThoai, Email, PhanHangKhachHang) VALUES
 ('HK00001', N'Nguyễn Thanh Bình',  '0391000001', 'hanhkhach1@gmail.com',  N'Thường'),
@@ -259,6 +278,7 @@ SELECT * FROM TUYENXE;
 SELECT * FROM XEKHACH;
 SELECT * FROM NHANVIEN;
 SELECT * FROM HANHKHACH;
+SELECT * FROM TAIKHOAN;
 SELECT * FROM CHUYENXE;
 SELECT * FROM HOADON;
 SELECT * FROM CHITIETVE;
@@ -271,6 +291,7 @@ SELECT N'TUYENXE' AS Bang, COUNT(*) AS SoDong FROM TUYENXE
 UNION ALL SELECT N'XEKHACH',      COUNT(*) FROM XEKHACH
 UNION ALL SELECT N'NHANVIEN',     COUNT(*) FROM NHANVIEN
 UNION ALL SELECT N'HANHKHACH',    COUNT(*) FROM HANHKHACH
+UNION ALL SELECT N'TAIKHOAN',      COUNT(*) FROM TAIKHOAN
 UNION ALL SELECT N'CHUYENXE',     COUNT(*) FROM CHUYENXE
 UNION ALL SELECT N'HOADON',       COUNT(*) FROM HOADON
 UNION ALL SELECT N'CHITIETVE',    COUNT(*) FROM CHITIETVE

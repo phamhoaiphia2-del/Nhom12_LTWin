@@ -1,0 +1,96 @@
+@startuml BieuDoUseCase_TongQuat
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam shadowing false
+skinparam nodesep 30
+skinparam ranksep 60
+skinparam usecase {
+  BackgroundColor #FEF9E7
+  BorderColor #B7950B
+  FontSize 13
+}
+skinparam actor {
+  BackgroundColor #D6EAF8
+  BorderColor #2471A3
+  FontSize 13
+}
+skinparam rectangle {
+  BackgroundColor #FDFEFE
+  BorderColor #1B4F72
+  FontSize 15
+  FontStyle bold
+}
+left to right direction
+
+' Actor nhân viên (bên trái) + actor bên ngoài (bên phải)
+actor "Quản trị\nhệ thống" as QTV
+actor "Nhân viên\nbến xe" as NV
+actor "Nhân viên\nbán vé" as BANVE
+actor "Điều độ viên" as DIEUDO
+actor "Tài xế" as TAIXE
+actor "Khách hàng" as KH
+actor "Cổng\nthanh toán" as PAY
+
+' ---------- Generalization (actor - actor) ----------
+NV <|-- BANVE
+NV <|-- DIEUDO
+NV <|-- TAIXE
+NV <|-- QTV
+
+rectangle "HỆ THỐNG QUẢN LÝ BẾN XE KHÁCH" {
+  usecase "Đăng nhập" as UC01
+  usecase "Bán vé tại bến" as UC04
+  usecase "In vé" as UC07
+  usecase "Thanh toán" as UC05
+  usecase "Đặt vé xe" as UC03
+  usecase "Tra cứu chuyến xe" as UC02
+  usecase "Hủy vé và hoàn tiền" as UC06
+  usecase "Quản lý chuyến xe" as UC08
+  usecase "Lập lệnh xuất bến" as UC09
+  usecase "Quản lý tuyến xe" as UC10
+  usecase "Quản lý xe khách" as UC11
+  usecase "Quản lý nhân viên" as UC12
+  usecase "Quản lý khách hàng" as UC13
+  usecase "Thống kê - báo cáo" as UC14
+  usecase "Quản lý tài khoản\nvà phân quyền" as UC15
+}
+
+' ---------- Actor - Use case (association) ----------
+' Khách hàng ở bên phải: vẽ UC --> KH để PlantUML đặt actor sang phải
+UC02 --> KH
+UC03 --> KH
+UC06 --> KH
+
+BANVE --> UC01
+BANVE --> UC03
+BANVE --> UC04
+BANVE --> UC06
+BANVE --> UC07
+
+DIEUDO --> UC08
+DIEUDO --> UC09
+
+TAIXE --> UC09
+
+QTV --> UC01
+QTV --> UC10
+QTV --> UC11
+QTV --> UC12
+QTV --> UC13
+QTV --> UC14
+QTV --> UC15
+
+UC05 --> PAY
+
+' Đăng nhập là use case riêng, là điều kiện tiên quyết của các use case
+' nghiệp vụ -> KHÔNG dùng <<include>> vào từng use case.
+
+' ---------- Include: hành vi BẮT BUỘC, luôn xảy ra ----------
+UC03 ..> UC02 : <<include>>
+UC03 ..> UC05 : <<include>>
+UC04 ..> UC05 : <<include>>
+
+' ---------- Extend: hành vi TÙY CHỌN, chỉ xảy ra khi có điều kiện ----------
+UC07 ..> UC04 : <<extend>>
+
+@enduml

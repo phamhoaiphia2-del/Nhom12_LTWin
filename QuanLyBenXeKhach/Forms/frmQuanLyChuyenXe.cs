@@ -4,6 +4,7 @@ using System.ComponentModel;
 using System.Drawing;
 using System.Linq;
 using System.Windows.Forms;
+using QuanLyBenXeKhach.Data;
 using QuanLyBenXeKhach.Models;
 
 namespace QuanLyBenXeKhach.Forms
@@ -30,27 +31,79 @@ namespace QuanLyBenXeKhach.Forms
         private void frmQuanLyChuyenXe_Load(object sender, EventArgs e)
         {
             NapDuLieuCombo();
-            _tatCaChuyen.AddRange(MockData.GetDanhSachChuyen());
+            _tatCaChuyen.AddRange(DataService.LayDanhSachChuyen());
             dgvChuyen.DataSource = _chuyenHienThi;
+            cboXe.SelectedIndexChanged += cboXe_SelectedIndexChanged;
             LocDuLieu();
             ChuyenSangCheDoXem();
         }
 
         private void NapDuLieuCombo()
         {
-            cboTuyen.DataSource = MockData.GetDanhSachTuyen();
             cboTuyen.DisplayMember = "TenTuyen";
             cboTuyen.ValueMember = "MaTuyen";
+            cboTuyen.DataSource = DataService.LayDanhSachTuyen();
 
-            var dsXe = MockData.GetDanhSachChuyen().Select(c => c.BienSoXe).Distinct().OrderBy(x => x).ToList();
-            cboXe.DataSource = dsXe;
+            cboXe.DisplayMember = "BienSoXe";
+            cboXe.ValueMember = "BienSoXe";
+            cboXe.DataSource = DataService.LayDanhSachXe();
 
-            var dsTaiXe = MockData.GetDanhSachChuyen().Select(c => c.TenTaiXe).Distinct().OrderBy(x => x).ToList();
-            cboTaiXe.DataSource = dsTaiXe;
+            cboTaiXe.DisplayMember = "HoTen";
+            cboTaiXe.ValueMember = "MaNV";
+            cboTaiXe.DataSource = DataService.LayDanhSachTaiXe();
 
             cboTrangThai.DataSource = MockData.DsTrangThai.Where(t => t != "Tất cả trạng thái").ToList();
             cboLocTrangThai.DataSource = MockData.DsTrangThai;
             cboLocTrangThai.SelectedIndex = 0;
+        }
+
+        private void cboXe_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            CapNhatSoGheTheoXe();
+        }
+
+        private void CapNhatSoGheTheoXe()
+        {
+            var xe = cboXe.SelectedItem as XeKhach;
+            if (xe != null && xe.TongSoGhe > 0)
+            {
+                numSoGhe.Value = Math.Max(numSoGhe.Minimum, Math.Min(numSoGhe.Maximum, xe.TongSoGhe));
+            }
+        }
+
+        private void ChonXe(string bienSoXe)
+        {
+            foreach (var item in cboXe.Items)
+            {
+                var xe = item as XeKhach;
+                if (xe != null && xe.BienSoXe == bienSoXe)
+                {
+                    cboXe.SelectedItem = item;
+                    return;
+                }
+            }
+            cboXe.SelectedIndex = -1;
+        }
+
+        private void ChonTaiXe(string maNV, string hoTen)
+        {
+            foreach (var item in cboTaiXe.Items)
+            {
+                var nv = item as NhanVien;
+                if (nv == null)
+                {
+                    continue;
+                }
+
+                var khopMa = !string.IsNullOrEmpty(maNV) && nv.MaNV == maNV;
+                var khopTen = string.IsNullOrEmpty(maNV) && nv.HoTen == hoTen;
+                if (khopMa || khopTen)
+                {
+                    cboTaiXe.SelectedItem = item;
+                    return;
+                }
+            }
+            cboTaiXe.SelectedIndex = -1;
         }
 
         private void LocDuLieu()
@@ -108,8 +161,8 @@ namespace QuanLyBenXeKhach.Forms
 
             txtMaChuyen.Text = chuyen.MaChuyen;
             cboTuyen.SelectedValue = chuyen.MaTuyen;
-            cboXe.SelectedItem = chuyen.BienSoXe;
-            cboTaiXe.SelectedItem = chuyen.TenTaiXe;
+            ChonXe(chuyen.BienSoXe);
+            ChonTaiXe(chuyen.MaTaiXe, chuyen.TenTaiXe);
             dtpKhoiHanh.Value = chuyen.KhoiHanh;
             txtGiaVe.Text = chuyen.GiaVe.ToString("0");
             numSoGhe.Value = Math.Max(numSoGhe.Minimum, Math.Min(numSoGhe.Maximum, chuyen.SoGhe));
@@ -136,11 +189,11 @@ namespace QuanLyBenXeKhach.Forms
             txtMaChuyen.Text = SinhMaChuyenMoi();
             txtGiaVe.Text = "150000";
             dtpKhoiHanh.Value = DateTime.Now.Date.AddDays(1).AddHours(6);
-            numSoGhe.Value = 34;
             cboTuyen.SelectedIndex = 0;
             cboXe.SelectedIndex = 0;
             cboTaiXe.SelectedIndex = 0;
             cboTrangThai.SelectedIndex = 0;
+            CapNhatSoGheTheoXe();
 
             BatTatNhapLieu(true);
             cboTuyen.Focus();
@@ -190,6 +243,26 @@ namespace QuanLyBenXeKhach.Forms
                 return;
             }
 
+            if (DataService.CoCsdl)
+            {
+                try
+                {
+                    ChuyenXeRepository.Xoa(chuyen.MaChuyen);
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show(
+                        "Không xóa được chuyến " + chuyen.MaChuyen + ".\r\n" +
+                        "Chuyến có thể đã có vé hoặc lệnh xuất bến tham chiếu tới.\r\n\r\n" +
+                        ex.Message,
+                        "Lỗi CSDL", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    return;
+                }
+
+                TaiLaiDuLieu();
+                return;
+            }
+
             _tatCaChuyen.Remove(chuyen);
             LocDuLieu();
             ChuyenSangCheDoXem();
@@ -203,6 +276,8 @@ namespace QuanLyBenXeKhach.Forms
             }
 
             var tuyen = cboTuyen.SelectedItem as TuyenXe;
+            var xe = cboXe.SelectedItem as XeKhach;
+            var taiXe = cboTaiXe.SelectedItem as NhanVien;
             var giaVe = decimal.Parse(txtGiaVe.Text.Trim());
 
             var chuyen = _kieuThaoTac == KieuThaoTac.Sua && _chuyenDangChon != null
@@ -211,26 +286,65 @@ namespace QuanLyBenXeKhach.Forms
 
             chuyen.MaTuyen = tuyen != null ? tuyen.MaTuyen : chuyen.MaTuyen;
             chuyen.TenTuyen = tuyen != null ? tuyen.TenTuyen : chuyen.TenTuyen;
-            chuyen.BienSoXe = cboXe.SelectedItem as string;
-            chuyen.TenTaiXe = cboTaiXe.SelectedItem as string;
+            chuyen.BienSoXe = xe != null ? xe.BienSoXe : chuyen.BienSoXe;
+            chuyen.MaTaiXe = taiXe != null ? taiXe.MaNV : chuyen.MaTaiXe;
+            chuyen.TenTaiXe = taiXe != null ? taiXe.HoTen : chuyen.TenTaiXe;
             chuyen.KhoiHanh = dtpKhoiHanh.Value;
             chuyen.DenDuKien = dtpKhoiHanh.Value.AddHours(tuyen != null ? tuyen.ThoiGianChayChuan : 4);
             chuyen.GiaVe = giaVe;
-            chuyen.SoGhe = (int)numSoGhe.Value;
+            // Số ghế lấy theo xe khách đã chọn (bảng XEKHACH.TongSoGhe).
+            chuyen.SoGhe = xe != null && xe.TongSoGhe > 0 ? xe.TongSoGhe : (int)numSoGhe.Value;
             chuyen.GheDaBan = _kieuThaoTac == KieuThaoTac.Sua ? chuyen.GheDaBan : 0;
             chuyen.TrangThai = cboTrangThai.SelectedItem as string ?? "Đang mở bán";
 
-            if (_kieuThaoTac == KieuThaoTac.Them)
+            if (DataService.CoCsdl)
+            {
+                try
+                {
+                    if (_kieuThaoTac == KieuThaoTac.Them)
+                    {
+                        ChuyenXeRepository.Them(chuyen);
+                    }
+                    else
+                    {
+                        ChuyenXeRepository.Sua(chuyen);
+                    }
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show("Không lưu được chuyến xe vào CSDL:\r\n" + ex.Message,
+                        "Lỗi CSDL", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    return;
+                }
+            }
+            else if (_kieuThaoTac == KieuThaoTac.Them)
             {
                 _tatCaChuyen.Add(chuyen);
             }
 
-            // TODO: thay bằng INSERT / UPDATE trên bảng CHUYENXE của SQL Server.
             MessageBox.Show("Đã lưu chuyến xe " + chuyen.MaChuyen + ".", "Thông báo",
                 MessageBoxButtons.OK, MessageBoxIcon.Information);
 
-            ChuyenSangCheDoXem();
+            if (DataService.CoCsdl)
+            {
+                TaiLaiDuLieu();
+            }
+            else
+            {
+                ChuyenSangCheDoXem();
+                LocDuLieu();
+            }
+        }
+
+        /// <summary>
+        /// Đọc lại danh sách chuyến từ CSDL sau khi thêm/sửa/xóa.
+        /// </summary>
+        private void TaiLaiDuLieu()
+        {
+            _tatCaChuyen.Clear();
+            _tatCaChuyen.AddRange(DataService.LayDanhSachChuyen());
             LocDuLieu();
+            ChuyenSangCheDoXem();
         }
 
         private void btnHuy_Click(object sender, EventArgs e)
@@ -303,7 +417,8 @@ namespace QuanLyBenXeKhach.Forms
             cboTaiXe.Enabled = choPhepNhap;
             dtpKhoiHanh.Enabled = choPhepNhap;
             txtGiaVe.Enabled = choPhepNhap;
-            numSoGhe.Enabled = choPhepNhap;
+            // Số ghế do xe khách quy định (XEKHACH.TongSoGhe) khi có CSDL.
+            numSoGhe.Enabled = choPhepNhap && !DataService.CoCsdl;
             cboTrangThai.Enabled = choPhepNhap;
 
             btnThem.Enabled = !choPhepNhap;

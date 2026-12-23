@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
 using System.Windows.Forms;
+using QuanLyBenXeKhach.Data;
 using QuanLyBenXeKhach.Models;
 
 namespace QuanLyBenXeKhach.Forms
@@ -12,6 +13,7 @@ namespace QuanLyBenXeKhach.Forms
         private readonly List<ChuyenXe> _dsChuyen = new List<ChuyenXe>();
         private readonly List<ChuyenXe> _chuyenDangLoc = new List<ChuyenXe>();
         private readonly HashSet<string> _gheDangChon = new HashSet<string>();
+        private readonly HashSet<string> _gheDaBan = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<string, Button> _nutGhe = new Dictionary<string, Button>();
         private ChuyenXe _chuyenDangChon;
         private bool _dangNapDuLieu;
@@ -31,15 +33,80 @@ namespace QuanLyBenXeKhach.Forms
         {
             _dangNapDuLieu = true;
 
-            cboTuyen.DataSource = MockData.DsTuyen;
-            cboHinhThuc.DataSource = MockData.DsHinhThucThanhToan;
-            cboHinhThuc.SelectedIndex = 0;
             dtpNgay.Value = DateTime.Today;
-
-            _dsChuyen.AddRange(MockData.GetDanhSachChuyen());
+            NapDuLieu();
 
             _dangNapDuLieu = false;
             LocDanhSachChuyen();
+        }
+
+        /// <summary>
+        /// Nạp danh sách chuyến + tuyến + hình thức thanh toán từ CSDL (hoặc dữ liệu mẫu).
+        /// </summary>
+        private void NapDuLieu()
+        {
+            _dsChuyen.Clear();
+            _dsChuyen.AddRange(DataService.LayDanhSachChuyen());
+
+            var dsTuyen = new List<string> { "Tất cả tuyến" };
+            dsTuyen.AddRange(_dsChuyen
+                .Select(c => c.TenTuyen)
+                .Distinct()
+                .OrderBy(x => x));
+
+            var tuyenDangChon = cboTuyen.SelectedItem as string;
+            cboTuyen.DataSource = dsTuyen;
+            if (tuyenDangChon != null && dsTuyen.Contains(tuyenDangChon))
+            {
+                cboTuyen.SelectedItem = tuyenDangChon;
+            }
+
+            var hinhThucDangChon = cboHinhThuc.SelectedItem as string;
+            cboHinhThuc.DataSource = MockData.DsHinhThucThanhToan;
+            if (hinhThucDangChon != null && MockData.DsHinhThucThanhToan.Contains(hinhThucDangChon))
+            {
+                cboHinhThuc.SelectedItem = hinhThucDangChon;
+            }
+            else
+            {
+                cboHinhThuc.SelectedIndex = 0;
+            }
+        }
+
+        private static string TenGheThuTu(int i)
+        {
+            const int soCot = 4;
+            var hang = i / soCot;
+            var cot = i % soCot;
+            return "ABCD"[cot].ToString() + (hang + 1).ToString("D2");
+        }
+
+        /// <summary>
+        /// Lấy danh sách ghế đã bán của chuyến đang chọn từ bảng CHITIETVE.
+        /// </summary>
+        private void NapGheDaBan()
+        {
+            _gheDaBan.Clear();
+            if (_chuyenDangChon == null)
+            {
+                return;
+            }
+
+            var tuCsdl = DataService.LayGheDaBan(_chuyenDangChon.MaChuyen);
+            foreach (var ghe in tuCsdl)
+            {
+                _gheDaBan.Add(ghe);
+            }
+
+            // Dự phòng: không đọc được CSDL thì đánh dấu N ghế đầu như dữ liệu mẫu.
+            if (_gheDaBan.Count == 0 && _chuyenDangChon.GheDaBan > 0)
+            {
+                var soGhe = Math.Min(_chuyenDangChon.GheDaBan, _chuyenDangChon.SoGhe);
+                for (var i = 0; i < soGhe; i++)
+                {
+                    _gheDaBan.Add(TenGheThuTu(i));
+                }
+            }
         }
 
         private void LocDanhSachChuyen()
@@ -81,6 +148,7 @@ namespace QuanLyBenXeKhach.Forms
             // Vẽ lại sơ đồ ghế theo chuyến đang được chọn (sự kiện SelectedIndexChanged
             // ở trên bị bỏ qua vì cờ _dangNapDuLieu đang bật).
             _gheDangChon.Clear();
+            NapGheDaBan();
             TaoSoDoGhe();
             CapNhatDanhSachVe();
         }
@@ -95,6 +163,7 @@ namespace QuanLyBenXeKhach.Forms
             var viTri = cboChuyen.SelectedIndex;
             _chuyenDangChon = viTri >= 0 && viTri < _chuyenDangLoc.Count ? _chuyenDangLoc[viTri] : null;
             _gheDangChon.Clear();
+            NapGheDaBan();
             TaoSoDoGhe();
             CapNhatDanhSachVe();
         }
@@ -119,7 +188,7 @@ namespace QuanLyBenXeKhach.Forms
             {
                 var hang = i / soCot;
                 var cot = i % soCot;
-                var tenGhe = "ABCD"[cot].ToString() + (hang + 1).ToString("D2");
+                var tenGhe = TenGheThuTu(i);
 
                 var nut = new Button
                 {
@@ -134,7 +203,7 @@ namespace QuanLyBenXeKhach.Forms
                 };
                 nut.FlatAppearance.BorderColor = Color.FromArgb(203, 213, 225);
 
-                var daBan = i < _chuyenDangChon.GheDaBan;
+                var daBan = _gheDaBan.Contains(tenGhe);
                 if (daBan)
                 {
                     nut.BackColor = MauGheDaBan;
@@ -204,12 +273,13 @@ namespace QuanLyBenXeKhach.Forms
                 return;
             }
 
-            var tong = _chuyenDangChon.GiaVe * _gheDangChon.Count;
+            var giaMotVe = _chuyenDangChon.GiaVe;
             if (chkKhachVIP.Checked)
             {
-                tong = tong * 0.9m;
+                giaMotVe = Math.Round(giaMotVe * 0.9m, 0);
             }
 
+            var tong = giaMotVe * _gheDangChon.Count;
             lblTongTien.Text = tong.ToString("#,##0") + " đ";
         }
 
@@ -276,20 +346,75 @@ namespace QuanLyBenXeKhach.Forms
                 return;
             }
 
-            // TODO: khi nối SQL Server sẽ INSERT vào HOADON + CHITIETVE và cập nhật lại sơ đồ ghế.
-            var maDatVe = "HD" + DateTime.Now.ToString("yyyyMMddHHmmss");
+            var soDienThoai = txtSDT.Text.Trim();
+            if (soDienThoai.Length == 0)
+            {
+                MessageBox.Show("Vui lòng nhập số điện thoại khách hàng.",
+                    "Thiếu thông tin", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                txtSDT.Focus();
+                return;
+            }
+
+            var dsGhe = _gheDangChon.OrderBy(g => g).ToList();
+            var maDatVe = "";
+            var luuVaoCsdl = DataService.CoCsdl;
+
+            if (luuVaoCsdl)
+            {
+                // Ghi thật vào SQL Server: HANHKHACH + HOADON + CHITIETVE (transaction, tham số hóa).
+                try
+                {
+                    maDatVe = BanVeRepository.BanVe(
+                        _chuyenDangChon.MaChuyen,
+                        dsGhe,
+                        _chuyenDangChon.GiaVe,
+                        txtHoTen.Text.Trim(),
+                        soDienThoai,
+                        txtEmail.Text.Trim(),
+                        chkKhachVIP.Checked,
+                        cboHinhThuc.SelectedItem as string,
+                        Session.MaNV);
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show("Không lưu được vé vào CSDL:\r\n" + ex.Message,
+                        "Lỗi CSDL", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    return;
+                }
+            }
+            else
+            {
+                maDatVe = "HD" + DateTime.Now.ToString("yyyyMMddHHmmss");
+            }
 
             var noiDung = "Thanh toán thành công!\r\n\r\n"
                           + "Mã đặt vé: " + maDatVe + "\r\n"
                           + "Khách hàng: " + txtHoTen.Text.Trim() + "\r\n"
                           + "Chuyến: " + _chuyenDangChon.MaChuyen + " - " + _chuyenDangChon.TenTuyen + "\r\n"
-                          + "Ghế: " + string.Join(", ", _gheDangChon.OrderBy(g => g)) + "\r\n"
-                          + "Số vé: " + _gheDangChon.Count + "\r\n"
+                          + "Ghế: " + string.Join(", ", dsGhe) + "\r\n"
+                          + "Số vé: " + dsGhe.Count + "\r\n"
                           + "Tổng tiền: " + lblTongTien.Text + "\r\n"
-                          + "Hình thức: " + cboHinhThuc.SelectedItem;
+                          + "Hình thức: " + cboHinhThuc.SelectedItem
+                          + (luuVaoCsdl ? "\r\n\r\n(Đã ghi vào CSDL QLBenXeKhach)" : "\r\n\r\n(Đang ở chế độ dữ liệu mẫu)");
 
             MessageBox.Show(noiDung, "Kết quả bán vé", MessageBoxButtons.OK, MessageBoxIcon.Information);
-            btnLamMoi_Click(sender, e);
+
+            if (luuVaoCsdl)
+            {
+                btnLamMoi_Click(sender, e);
+                _dangNapDuLieu = true;
+                NapDuLieu();
+                _dangNapDuLieu = false;
+                LocDanhSachChuyen();
+            }
+            else
+            {
+                foreach (var ghe in dsGhe)
+                {
+                    _gheDaBan.Add(ghe);
+                }
+                btnLamMoi_Click(sender, e);
+            }
         }
 
         private void btnInVe_Click(object sender, EventArgs e)

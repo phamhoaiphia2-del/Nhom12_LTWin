@@ -2,6 +2,7 @@ using System;
 using System.Drawing;
 using System.Linq;
 using System.Windows.Forms;
+using QuanLyBenXeKhach.Data;
 using QuanLyBenXeKhach.Models;
 
 namespace QuanLyBenXeKhach.Forms
@@ -40,13 +41,20 @@ namespace QuanLyBenXeKhach.Forms
         {
             lblXinChao.Text = "Xin chào: " + (Session.HoTen ?? "Người dùng");
 
-            var dsChuyen = MockData.GetDanhSachChuyen();
-            var thongKe = MockData.GetThongKe();
+            var dsChuyen = DataService.LayDanhSachChuyen();
 
-            lblSo1.Text = thongKe[0].ToString("0");
-            lblSo2.Text = thongKe[2].ToString("0");
-            lblSo3.Text = thongKe[3].ToString("#,##0");
+            var chuyenTrongNgay = dsChuyen.Count(c => c.KhoiHanh.Date == DateTime.Today);
+            var veDaBan = dsChuyen.Sum(c => c.GheDaBan);
+            var doanhThu = dsChuyen.Sum(c => c.GheDaBan * c.GiaVe);
+
+            lblSo1.Text = chuyenTrongNgay.ToString("0");
+            lblSo2.Text = veDaBan.ToString("0");
+            lblSo3.Text = doanhThu.ToString("#,##0");
             lblSo4.Text = dsChuyen.Select(c => c.BienSoXe).Distinct().Count().ToString();
+
+            lblTrangThaiStatus.Text = DataService.DangDungDuLieuMau
+                ? "Chưa kết nối CSDL - đang dùng dữ liệu mẫu"
+                : "Đã kết nối CSDL QLBenXeKhach (" + Session.TenDangNhap + " - " + Session.VaiTro + ")";
 
             dgvHoatDong.Rows.Clear();
             foreach (var chuyen in dsChuyen.OrderBy(c => c.KhoiHanh))

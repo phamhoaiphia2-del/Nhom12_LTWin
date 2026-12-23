@@ -38,6 +38,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Reference Include="System" />
+    <Reference Include="System.Configuration" />
     <Reference Include="System.Core" />
     <Reference Include="System.Data" />
     <Reference Include="System.Drawing" />
@@ -45,6 +46,11 @@
     <Reference Include="System.Xml" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="Data\Db.cs" />
+    <Compile Include="Data\TaiKhoanRepository.cs" />
+    <Compile Include="Data\ChuyenXeRepository.cs" />
+    <Compile Include="Data\BanVeRepository.cs" />
+    <Compile Include="Data\DataService.cs" />
     <Compile Include="Models\Entities.cs" />
     <Compile Include="Models\MockData.cs" />
     <Compile Include="Session.cs" />
@@ -77,6 +83,7 @@
   </ItemGroup>
   <ItemGroup>
     <None Include="app.manifest" />
+    <None Include="App.config" />
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
 </Project>

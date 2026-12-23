@@ -1,0 +1,58 @@
+﻿@startuml 04_PhanRa_LenhXuatBen
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam shadowing false
+skinparam nodesep 20
+skinparam ranksep 50
+skinparam usecase {
+  BackgroundColor #FEF9E7
+  BorderColor #B7950B
+  FontSize 13
+}
+skinparam actor {
+  BackgroundColor #D6EAF8
+  BorderColor #2471A3
+  FontSize 13
+}
+skinparam rectangle {
+  BackgroundColor #FDFEFE
+  BorderColor #1B4F72
+  FontSize 15
+  FontStyle bold
+}
+left to right direction
+
+actor "Điều độ viên" as DIEUDO
+actor "Tài xế" as TAIXE
+
+rectangle "PHÂN RÃ USE CASE: LẬP LỆNH XUẤT BẾN" {
+  usecase "Lập lệnh xuất bến" as UC09
+  usecase "Chọn chuyến xe" as UC50
+  usecase "Kiểm tra danh sách vé hợp lệ" as UC51
+  usecase "Ghi nhận số khách thực tế" as UC52
+  usecase "Xác nhận xuất bến" as UC53
+  usecase "In lệnh xuất bến" as UC54
+  usecase "Ghi nhận sự cố chuyến" as UC55
+}
+
+DIEUDO --> UC09
+TAIXE --> UC09
+
+UC09 ..> UC50 : <<include>>
+UC09 ..> UC51 : <<include>>
+UC09 ..> UC52 : <<include>>
+UC09 ..> UC53 : <<include>>
+UC09 ..> UC54 : <<include>>
+UC55 ..> UC09 : <<extend>>
+
+note bottom of UC51
+  Chỉ tính các vé có
+  CHITIETVE.TrangThaiVe = N'Hợp lệ'
+end note
+
+note bottom of UC55
+  Hủy chuyến / hoãn chuyến khi có sự cố
+  (CHUYENXE.TrangThaiChuyen)
+end note
+
+@enduml

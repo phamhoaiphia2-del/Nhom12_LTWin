@@ -1,0 +1,63 @@
+﻿@startuml 03_PhanRa_LapLichChuyen
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam shadowing false
+skinparam nodesep 20
+skinparam ranksep 50
+skinparam usecase {
+  BackgroundColor #FEF9E7
+  BorderColor #B7950B
+  FontSize 13
+}
+skinparam actor {
+  BackgroundColor #D6EAF8
+  BorderColor #2471A3
+  FontSize 13
+}
+skinparam rectangle {
+  BackgroundColor #FDFEFE
+  BorderColor #1B4F72
+  FontSize 15
+  FontStyle bold
+}
+left to right direction
+
+actor "Điều độ viên" as DIEUDO
+
+rectangle "PHÂN RÃ USE CASE: LẬP LỊCH CHUYẾN XE" {
+  usecase "Lập lịch chuyến xe" as UC08
+  usecase "Chọn tuyến xe" as UC40
+  usecase "Chọn xe khách" as UC41
+  usecase "Phân công tài xế" as UC42
+  usecase "Ấn định giờ khởi hành" as UC43
+  usecase "Tính giá vé áp dụng" as UC44
+  usecase "Kiểm tra trùng lịch xe" as UC45
+  usecase "Kiểm tra hạn đăng kiểm" as UC46
+  usecase "Kiểm tra hạn bằng lái" as UC47
+  usecase "Lưu chuyến xe" as UC48
+}
+
+DIEUDO --> UC08
+
+UC08 ..> UC40 : <<include>>
+UC08 ..> UC41 : <<include>>
+UC08 ..> UC42 : <<include>>
+UC08 ..> UC43 : <<include>>
+UC08 ..> UC44 : <<include>>
+UC08 ..> UC45 : <<include>>
+UC08 ..> UC48 : <<include>>
+
+UC41 ..> UC46 : <<include>>
+UC42 ..> UC47 : <<include>>
+
+note bottom of UC46
+  Xe phải còn hạn đăng kiểm:
+  XEKHACH.HanDangKiem >= ngày khởi hành
+end note
+
+note bottom of UC47
+  Tài xế phải còn hạn bằng lái:
+  NHANVIEN.NgayHetHanBang >= ngày khởi hành
+end note
+
+@enduml

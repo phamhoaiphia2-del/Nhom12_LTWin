@@ -9,11 +9,12 @@ namespace QuanLyBenXeKhach
         public static string HoTen { get; set; }
         public static string VaiTro { get; set; }
 
+        /// <summary>Mã nhân viên gắn với tài khoản (có thể null với tài khoản quản trị).</summary>
+        public static string MaNV { get; set; }
+
         static Session()
         {
-            TenDangNhap = "admin";
-            HoTen = "Quản trị viên";
-            VaiTro = "Quản trị";
+            DangXuat();
         }
 
         public static void DangXuat()
@@ -21,6 +22,7 @@ namespace QuanLyBenXeKhach
             TenDangNhap = null;
             HoTen = null;
             VaiTro = null;
+            MaNV = null;
         }
     }
 }

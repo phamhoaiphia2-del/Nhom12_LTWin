@@ -12,6 +12,7 @@ namespace QuanLyBenXeKhach.Models
         public string MaTuyen { get; set; }
         public string TenTuyen { get; set; }
         public string BienSoXe { get; set; }
+        public string MaTaiXe { get; set; }
         public string TenTaiXe { get; set; }
         public DateTime KhoiHanh { get; set; }
         public DateTime DenDuKien { get; set; }
@@ -42,6 +43,36 @@ namespace QuanLyBenXeKhach.Models
         public decimal GiaVe { get; set; }
         public string DiemDon { get; set; }
         public string DiemTra { get; set; }
+    }
+
+    /// <summary>
+    /// Một nhân viên (ánh xạ bảng NHANVIEN).
+    /// </summary>
+    public class NhanVien
+    {
+        public string MaNV { get; set; }
+        public string HoTen { get; set; }
+        public string VaiTro { get; set; }
+
+        public override string ToString()
+        {
+            return HoTen;
+        }
+    }
+
+    /// <summary>
+    /// Một xe khách (ánh xạ bảng XEKHACH).
+    /// </summary>
+    public class XeKhach
+    {
+        public string BienSoXe { get; set; }
+        public string TenLoaiXe { get; set; }
+        public int TongSoGhe { get; set; }
+
+        public override string ToString()
+        {
+            return BienSoXe;
+        }
     }
 
     /// <summary>

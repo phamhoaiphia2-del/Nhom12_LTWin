@@ -1,6 +1,7 @@
 using System;
 using System.Drawing;
 using System.Windows.Forms;
+using QuanLyBenXeKhach.Data;
 
 namespace QuanLyBenXeKhach.Forms
 {
@@ -27,11 +28,30 @@ namespace QuanLyBenXeKhach.Forms
                 return;
             }
 
-            // TODO: thay bằng truy vấn bảng TAIKHOAN trên SQL Server.
-            var hopLe = (tenDangNhap == "admin" && matKhau == "123456")
-                        || (tenDangNhap == "banve" && matKhau == "123456");
+            TaiKhoan taiKhoan = null;
+            var coLoiCsdl = false;
 
-            if (!hopLe)
+            // Ưu tiên xác thực từ bảng TAIKHOAN trên SQL Server.
+            // Truy vấn dùng tham số hóa (@TenDangNhap, @MatKhauHash) nên an toàn với SQL Injection.
+            if (DataService.CoCsdl)
+            {
+                try
+                {
+                    taiKhoan = TaiKhoanRepository.DangNhap(tenDangNhap, matKhau);
+                }
+                catch (Exception)
+                {
+                    coLoiCsdl = true;
+                }
+            }
+
+            // Không có CSDL (hoặc CSDL lỗi): dùng tài khoản demo để form vẫn chạy được.
+            if (taiKhoan == null && (!DataService.CoCsdl || coLoiCsdl))
+            {
+                taiKhoan = DangNhapDemo(tenDangNhap, matKhau);
+            }
+
+            if (taiKhoan == null)
             {
                 HienThongBao("Tên đăng nhập hoặc mật khẩu không đúng.");
                 txtMatKhau.SelectAll();
@@ -39,12 +59,45 @@ namespace QuanLyBenXeKhach.Forms
                 return;
             }
 
-            Session.TenDangNhap = tenDangNhap;
-            Session.HoTen = tenDangNhap == "admin" ? "Quản trị viên" : "Nhân viên bán vé";
-            Session.VaiTro = tenDangNhap == "admin" ? "Quản trị" : "Bán vé";
+            Session.TenDangNhap = taiKhoan.TenDangNhap;
+            Session.HoTen = taiKhoan.HoTen;
+            Session.VaiTro = taiKhoan.VaiTro;
+            Session.MaNV = taiKhoan.MaNV;
+
+            if (!DataService.CoCsdl || coLoiCsdl)
+            {
+                MessageBox.Show(
+                    "Không kết nối được CSDL QLBenXeKhach trên SQL Server.\r\n" +
+                    "Ứng dụng đang dùng tài khoản và dữ liệu mẫu (demo).\r\n\r\n" +
+                    "Chi tiết: " + (DataService.LoiKetNoi ?? "Không rõ"),
+                    "Cảnh báo kết nối", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
 
             DialogResult = DialogResult.OK;
             Close();
+        }
+
+        /// <summary>
+        /// Tài khoản demo chỉ dùng khi không có SQL Server.
+        /// </summary>
+        private static TaiKhoan DangNhapDemo(string tenDangNhap, string matKhau)
+        {
+            if (matKhau != "123456")
+            {
+                return null;
+            }
+
+            if (tenDangNhap == "admin")
+            {
+                return new TaiKhoan { TenDangNhap = "admin", HoTen = "Quản trị viên", VaiTro = "Quản trị", MaNV = null };
+            }
+
+            if (tenDangNhap == "banve")
+            {
+                return new TaiKhoan { TenDangNhap = "banve", HoTen = "Nhân viên bán vé", VaiTro = "Bán vé", MaNV = "NV00006" };
+            }
+
+            return null;
         }
 
         private void btnThoat_Click(object sender, EventArgs e)

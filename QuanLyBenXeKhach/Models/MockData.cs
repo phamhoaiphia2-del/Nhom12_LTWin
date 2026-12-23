@@ -83,5 +83,35 @@ namespace QuanLyBenXeKhach.Models
             var doanhThu = dsChuyen.Sum(c => c.GheDaBan * c.GiaVe);
             return new decimal[] { chuyenTrongNgay, dsChuyen.Count, veDaBan, doanhThu };
         }
+
+        /// <summary>
+        /// Danh sách tài xế dùng cho combo khi chưa kết nối được SQL Server.
+        /// </summary>
+        public static List<NhanVien> GetDanhSachTaiXe()
+        {
+            return GetDanhSachChuyen()
+                .Select(c => c.TenTaiXe)
+                .Distinct()
+                .OrderBy(x => x)
+                .Select(ten => new NhanVien { MaNV = null, HoTen = ten, VaiTro = "Tài xế" })
+                .ToList();
+        }
+
+        /// <summary>
+        /// Danh sách xe khách dùng cho combo khi chưa kết nối được SQL Server.
+        /// </summary>
+        public static List<XeKhach> GetDanhSachXe()
+        {
+            return GetDanhSachChuyen()
+                .GroupBy(c => c.BienSoXe)
+                .Select(g => new XeKhach
+                {
+                    BienSoXe = g.Key,
+                    TenLoaiXe = g.First().SoGhe + " chỗ",
+                    TongSoGhe = g.First().SoGhe
+                })
+                .OrderBy(x => x.BienSoXe)
+                .ToList();
+        }
     }
 }

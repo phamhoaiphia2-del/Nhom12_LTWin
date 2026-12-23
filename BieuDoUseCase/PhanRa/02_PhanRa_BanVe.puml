@@ -1,0 +1,67 @@
+﻿@startuml 02_PhanRa_BanVe
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam shadowing false
+skinparam nodesep 20
+skinparam ranksep 50
+skinparam usecase {
+  BackgroundColor #FEF9E7
+  BorderColor #B7950B
+  FontSize 13
+}
+skinparam actor {
+  BackgroundColor #D6EAF8
+  BorderColor #2471A3
+  FontSize 13
+}
+skinparam rectangle {
+  BackgroundColor #FDFEFE
+  BorderColor #1B4F72
+  FontSize 15
+  FontStyle bold
+}
+left to right direction
+
+actor "Khách hàng" as KH
+actor "Nhân viên\nbán vé" as BANVE
+actor "Cổng\nthanh toán" as PAY
+
+rectangle "PHÂN RÃ NHÓM USE CASE: BÁN VÉ - ĐẶT VÉ - HỦY VÉ" {
+  usecase "Đặt vé xe" as UC03
+  usecase "Bán vé tại bến" as UC04
+  usecase "Hủy vé và hoàn tiền" as UC06
+  usecase "Kiểm tra chỗ trống" as UC30
+  usecase "Chọn chuyến và vị trí ghế" as UC31
+  usecase "Lập hóa đơn" as UC33
+  usecase "Tính tiền và giảm giá VIP" as UC34
+  usecase "Thanh toán" as UC05
+  usecase "In vé" as UC07
+  usecase "Tính phí hủy vé" as UC35
+  usecase "Hoàn tiền cho khách" as UC36
+}
+
+KH --> UC03
+BANVE --> UC04
+BANVE --> UC06
+BANVE --> UC07
+PAY --> UC05
+
+UC03 ..> UC30 : <<include>>
+UC03 ..> UC31 : <<include>>
+UC03 ..> UC34 : <<include>>
+UC03 ..> UC05 : <<include>>
+
+UC04 ..> UC33 : <<include>>
+UC33 ..> UC31 : <<include>>
+UC33 ..> UC34 : <<include>>
+UC04 ..> UC07 : <<extend>>
+
+UC06 ..> UC35 : <<include>>
+UC06 ..> UC36 : <<include>>
+
+note bottom of UC34
+  Khách hàng hạng VIP được giảm giá
+  theo HANHKHACH.PhanHangKhachHang
+end note
+
+@enduml
